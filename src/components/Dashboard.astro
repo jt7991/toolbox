@@ -1,0 +1,95 @@
+---
+import tools from "../data/tools.json";
+---
+
+<script is:inline src="//unpkg.com/alpinejs"></script>
+<div
+  x-data="{
+    searchQuery: '',
+    updateQueryParam() {
+        let params = new URLSearchParams(window.location.search);
+        if (this.searchQuery) {
+            params.set('search', this.searchQuery);
+        } else {
+            params.delete('search'); // Remove parameter if empty
+        }
+        window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`);
+    },
+    init() {
+        // Initialize searchQuery from URL on component load
+        let params = new URLSearchParams(window.location.search);
+        this.searchQuery = params.get('search') || '';
+    }
+}"
+>
+  <header class="flex w-full flex-row items-center justify-center pt-10">
+    <div class="flex flex-row items-center">
+      <label class="input mx-10 w-full">
+        <svg
+          class="h-[1em] opacity-50"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+        >
+          <g
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            stroke-width="2.5"
+            fill="none"
+            stroke="currentColor"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </g>
+        </svg>
+        <input
+          type="search"
+          class="grow"
+          placeholder="Search"
+          x-model="searchQuery"
+          @input="updateQueryParam()"
+          @keydown.ctrl.shift.k.window="$el.focus()"
+        />
+        <kbd class="kbd kbd-sm">Ctrl</kbd>
+        <kbd class="kbd kbd-sm">K</kbd>
+      </label>
+      <select data-choose-theme class="select w-fit">
+        <option value="">Default</option>
+        <option value="dark">Dark</option>
+        <option value="cupcake">Cupcake</option>
+        <option value="emerald">Emerald</option>
+        <option value="abyss">Abyss</option>
+        <option value="aqua">Aqua</option>
+      </select>
+    </div>
+  </header>
+  <main
+    x-data={`{tools: ${JSON.stringify(tools)}, filteredTools: this.tools}`}
+    x-effect="
+      const q = searchQuery.toLowerCase();
+      if (!q) {
+        filteredTools = tools;
+        return;
+      }
+      filteredTools = tools.filter(tool => {
+        const nameMatch = tool.name?.toLowerCase().includes(q) ?? false;
+        const descriptionMatch = tool.description?.toLowerCase().includes(q) ?? false;
+        const tagsMatch = Array.isArray(tool.tags) && tool.tags.some(tag => tag.toLowerCase().includes(q));
+        return nameMatch || descriptionMatch || tagsMatch;
+      })
+    "
+    class="grid grid-cols-3 gap-4 p-10"
+  >
+    <template x-for="tool in filteredTools" :key="tool.slug">
+      <a
+        :href="tool.slug"
+        class="card bg-base-200 cursor-pointer shadow-md transition-all hover:scale-105"
+        :aria-label="tool.name"
+      >
+        <div class="card-body">
+          <h2 x-text="tool.name" class="text-lg font-bold"></h2>
+          <p x-text="tool.description" class="text-sm"></p>
+        </div>
+      </a>
+    </template>
+  </main>
+</div>
